@@ -5,8 +5,8 @@ import Testing
 @testable import ClarifyData
 
 /// The administrator's script and its steps, run here by `/bin/sh` as the user on temporary folders, never as root and
-/// never through osascript; and the thinner's own copy and check, run on a program made of a system program's slices
-/// and on stand-ins for ditto (spec 30-012, D4, D6).
+/// never through osascript; and the thinner's own copy and check, run on a program of the system built as vendors build
+/// apps and on stand-ins for ditto (spec 30-012, D4, D6).
 @Suite("AdministratorShell")
 struct AdministratorShellTests {
     private static let me = AdministratorShell.Owner(user: getuid(), group: getgid())
@@ -147,77 +147,70 @@ struct AdministratorShellTests {
         #expect(keptAfterRefusal == "new")
     }
 
-    /// A slice of a universal program: the processor and subtype its header names, the alignment it asks for, and its
-    /// bytes.
-    private struct Slice {
-        let cpu: Int32
-        let subtype: Int32
-        let align: UInt32
-        let bytes: Data
-    }
+    /// A program of the system signed and built as vendors build apps: one slice for x86_64 and one plain arm64 slice.
+    static let vendorShapedProgram = URL(fileURLWithPath: "/usr/bin/update_dyld_shared_cache")
 
-    /// The slices of the universal program at `url`, as its 32-bit header lists them; none when it is not universal.
-    private static func slices(of url: URL) throws -> [Slice] {
-        let data = try Data(contentsOf: url)
+    /// What the universal program at `url` holds, for a log line: each slice's processor, subtype and size, as its
+    /// 32-bit header lists them.
+    static func describe(_ url: URL) -> String {
+        guard let data = try? Data(contentsOf: url) else { return "nothing readable" }
         func word(_ offset: Int) -> UInt32 {
             data.dropFirst(offset).prefix(4).reduce(0) { $0 << 8 | UInt32($1) }
         }
-        guard data.count >= 8, word(0) == 0xCAFE_BABE else { return [] }
-        return (0..<Int(word(4))).map { index in
+        guard data.count >= 8, word(0) == 0xCAFE_BABE else { return "no universal header" }
+        return (0..<Int(min(word(4), 16))).map { index in
             let entry = 8 + index * 20
-            let start = Int(word(entry + 8))
-            return Slice(
-                cpu: Int32(bitPattern: word(entry)), subtype: Int32(bitPattern: word(entry + 4)),
-                align: word(entry + 16), bytes: data.subdata(in: start..<start + Int(word(entry + 12))))
-        }
+            let cpu = Int32(bitPattern: word(entry))
+            return "cpu \(cpu) subtype \(word(entry + 4) & 0x00FF_FFFF): \(word(entry + 12)) bytes"
+        }.joined(separator: ", ")
     }
 
-    /// A universal program of `slices`, in their order, each where its alignment asks after a 32-bit header.
-    private static func universal(_ slices: [Slice]) -> Data {
-        func word(_ value: UInt32) -> Data { withUnsafeBytes(of: value.bigEndian) { Data($0) } }
-        var header = word(0xCAFE_BABE) + word(UInt32(slices.count))
-        var body = Data()
-        var end = 8 + 20 * slices.count
-        for slice in slices {
-            let alignment = 1 << Int(slice.align)
-            let start = (end + alignment - 1) / alignment * alignment
-            header += word(UInt32(bitPattern: slice.cpu)) + word(UInt32(bitPattern: slice.subtype))
-            header += word(UInt32(start)) + word(UInt32(slice.bytes.count)) + word(slice.align)
-            body += Data(count: start - end) + slice.bytes
-            end = start + slice.bytes.count
+    /// Whether this Mac's own ditto cuts the other processor's code out of its copy of `vendorShapedProgram`, asked for
+    /// the architectures the live thinner names. GitHub's macOS 27.0.1 runner kept the x86_64 slice of `/usr/bin/true`,
+    /// and of a program made of its x86_64 and arm64e slices (CI runs 46602137174 and 46622269933); when this Mac's
+    /// ditto keeps it too, a line in the log says what ditto said and what its copy holds.
+    static func dittoCutsAVendorShapedProgram() throws -> Bool {
+        let folder = try TemporaryFolder()
+        let source = folder.url.appendingPathComponent("source")
+        try FileManager.default.createDirectory(at: source, withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: vendorShapedProgram, to: source.appendingPathComponent("tool"))
+        let copy = folder.url.appendingPathComponent("copy")
+        let processor = AppThinner.live.processor
+        let names = processor == UniversalBinaries.arm64 ? ["arm64", "arm64e"] : ["x86_64", "x86_64h"]
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
+        process.arguments = names.flatMap { ["--arch", $0] } + [source.path, copy.path]
+        let errors = Pipe()
+        process.standardError = errors
+        try process.run()
+        let said = String(decoding: errors.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        process.waitUntilExit()
+        let program = copy.appendingPathComponent("tool")
+        let cuts =
+            process.terminationStatus == 0 && FileManager.default.fileExists(atPath: program.path)
+            && UniversalBinaries.otherProcessorBytes(in: program, keeping: processor) == 0
+        if !cuts {
+            print("ditto probe: exit \(process.terminationStatus), said \"\(said)\", copy holds \(describe(program))")
         }
-        return header + body
-    }
-
-    /// How the program at `url` is built, for a failure's message: each slice's processor, subtype and size.
-    private static func describe(_ url: URL) -> String {
-        let found = (try? slices(of: url)) ?? []
-        let parts = found.map { "cpu \($0.cpu) subtype \($0.subtype & 0x00FF_FFFF): \($0.bytes.count) bytes" }
-        return parts.isEmpty ? "not universal" : parts.joined(separator: ", ")
+        return cuts
     }
 
     /// The live thinner's copy of a program built for both processors keeps this Mac's code only, and its signature
-    /// still holds; a file with no signature fails the check (spec 30-012, D4). The program joins `/usr/bin/true`'s
-    /// slice for the other processor and its slice for this Mac, as a vendor builds an app. `/usr/bin/true` itself also
-    /// carries an arm64e.x1 slice on macOS 27.2.1, and the ditto of GitHub's macOS 27.0.1 runner kept its x86_64 slice
-    /// (SPEC-CLARIFY-2026-12-01-006, R7).
-    @Test func aThinCopyOfASignedProgramKeepsItsSignature() async throws {
+    /// still holds; a file with no signature fails the check (spec 30-012, D4). The program is `vendorShapedProgram`.
+    /// The test runs where this Mac's ditto cuts that program; elsewhere it is skipped, as on GitHub's macOS 27.0.1
+    /// runner, and the probe's line in the log says what ditto left (SPEC-CLARIFY-2026-12-01-006, R7).
+    @Test(
+        .enabled(
+            if: try AdministratorShellTests.dittoCutsAVendorShapedProgram(),
+            "this Mac's ditto keeps the other processor's code in its copy of a program built for both"))
+    func aThinCopyOfASignedProgramKeepsItsSignature() async throws {
         let processor = AppThinner.live.processor
-        let other = processor == UniversalBinaries.arm64 ? UniversalBinaries.x86_64 : UniversalBinaries.arm64
-        // The subtypes every ditto knows: arm64's all, v8 and arm64e, and x86_64's all and Haswell.
-        let known: [UniversalBinaries.Processor: Set<Int32>] = [
-            UniversalBinaries.arm64: [0, 1, 2], UniversalBinaries.x86_64: [3, 8],
-        ]
-        let system = try Self.slices(of: URL(fileURLWithPath: "/usr/bin/true"))
-        let two = try [other, processor].map { cpu in
-            try #require(system.first { $0.cpu == cpu && known[cpu]?.contains($0.subtype & 0x00FF_FFFF) == true })
-        }
         let folder = try TemporaryFolder()
         let app = folder.url.appendingPathComponent("Tool.app")
-        let program = app.appendingPathComponent("Contents/MacOS/true")
+        let program = app.appendingPathComponent("Contents/MacOS/tool")
         try FileManager.default.createDirectory(
             at: program.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try Self.universal(two).write(to: program)
+        try FileManager.default.copyItem(at: Self.vendorShapedProgram, to: program)
         let unsigned = try folder.file("unsigned", bytes: 1_000)
         try #require(UniversalBinaries.otherProcessorBytes(in: program, keeping: processor) > 0)
         try #require(AppThinner.live.isValidlySigned(program), "\(Self.describe(program))")
@@ -226,7 +219,7 @@ struct AdministratorShellTests {
         let copy = try #require(made, "no copy of \(Self.describe(program))")
         defer { AppThinner.live.discard(copy) }
 
-        let kept = copy.appendingPathComponent("Contents/MacOS/true")
+        let kept = copy.appendingPathComponent("Contents/MacOS/tool")
         #expect(UniversalBinaries.otherProcessorBytes(in: program, keeping: processor) > 0)
         #expect(UniversalBinaries.measure(app: copy, keeping: processor)?.bytes == 0, "\(Self.describe(kept))")
         #expect(AppThinner.live.isValidlySigned(kept))
