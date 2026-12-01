@@ -17,7 +17,8 @@ struct AppThinner: Sendable {
     let processor: UniversalBinaries.Processor
     /// The real paths of the bundles of the apps that are open.
     let openApps: @Sendable () -> Set<String>
-    /// Makes the copy in a folder of its own on the app's volume and returns it, or nil when it could not.
+    /// Makes the copy in a folder of its own on the app's volume and returns it; nil when it could not, or when the copy
+    /// still holds code for another processor (`thinnedCopy`).
     let makeCopy: @Sendable (_ app: URL, _ processor: UniversalBinaries.Processor) async -> URL?
     /// Whether a copy's signature holds, for each architecture, its nested code and in its strict form.
     let isValidlySigned: @Sendable (URL) -> Bool
@@ -36,20 +37,12 @@ struct AppThinner: Sendable {
             Set(NSWorkspace.shared.runningApplications.compactMap { $0.bundleURL?.resolvingSymlinksInPath().path })
         },
         makeCopy: { app, processor in
-            guard
-                let folder = try? FileManager.default.url(
-                    for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: app, create: true)
-            else { return nil }
-            let copy = folder.appendingPathComponent(app.lastPathComponent)
-            let architectures = processor == UniversalBinaries.arm64 ? ["arm64", "arm64e"] : ["x86_64", "x86_64h"]
-            let status = await CommandRunner().run(
-                URL(fileURLWithPath: "/usr/bin/ditto"),
-                arguments: architectures.flatMap { ["--arch", $0] } + [app.path, copy.path])
-            guard status == 0 else {
-                AppThinner.removeCopy(copy)
-                return nil
+            await AppThinner.thinnedCopy(of: app, keeping: processor) { app, copy, architectures in
+                let status = await CommandRunner().run(
+                    URL(fileURLWithPath: "/usr/bin/ditto"),
+                    arguments: architectures.flatMap { ["--arch", $0] } + [app.path, copy.path])
+                return status == 0
             }
-            return copy
         },
         isValidlySigned: { url in
             var code: SecStaticCode?
@@ -72,6 +65,31 @@ struct AppThinner: Sendable {
         processor: UniversalBinaries.arm64, openApps: { [] }, makeCopy: { _, _ in nil },
         isValidlySigned: { _ in false },
         owner: { AppThinner.ownerOf($0) }, swap: { _, _ in throw CocoaError(.featureUnsupported) }, discard: { _ in })
+
+    /// Makes `app`'s copy in a folder of its own on the app's volume through `copier`, which copies `app` to the path it
+    /// is given keeping the code of the architectures it is given, and says whether it could. The copy is kept only when
+    /// it holds no code for another processor than `processor` and nothing a copy made as the user cannot keep: a
+    /// copier can leave another processor's code in place, as the ditto of GitHub's macOS 27.0.1 runner kept the x86_64
+    /// slice in its copy of `/usr/bin/true`, and such a copy would free nothing. A measure a stop cut short proves
+    /// nothing, so a stopped clean keeps no copy either. Nil when there is no copy to keep.
+    static func thinnedCopy(
+        of app: URL, keeping processor: UniversalBinaries.Processor,
+        copier: (_ app: URL, _ copy: URL, _ architectures: [String]) async -> Bool
+    ) async -> URL? {
+        guard
+            let folder = try? FileManager.default.url(
+                for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: app, create: true)
+        else { return nil }
+        let copy = folder.appendingPathComponent(app.lastPathComponent)
+        let architectures = processor == UniversalBinaries.arm64 ? ["arm64", "arm64e"] : ["x86_64", "x86_64h"]
+        guard await copier(app, copy, architectures),
+            UniversalBinaries.measure(app: copy, keeping: processor)?.bytes == 0, !Task.isCancelled
+        else {
+            AppThinner.removeCopy(copy)
+            return nil
+        }
+        return copy
+    }
 
     /// The user and group that own `app`, as its attributes say.
     static func ownerOf(_ app: URL) -> AdministratorShell.Owner? {
