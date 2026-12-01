@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "project": {
+    "id": "clarify",
+    "name": "Clarify",
+    "title": "Clarify: native macOS cleaner and maintenance app",
+    "layout": "single",
+    "family": "personal",
+    "identity": "AGENTS.md",
+    "locale": "vi"
+  },
+  "commands": {
+    "build": "make build",
+    "test": "make test",
+    "lint": "make lint",
+    "format": "make format",
+    "ci": "make check"
+  },
+  "search": {
+    "exclude": [".git", "build", "DerivedData", ".build", ".swiftpm", "dist", ".tmp"],
+    "codegraph": true
+  },
+  "git": {
+    "integration": "develop"
+  },
+  "references": {
+    "planning-workflow": ".agent-kit/references/planning-workflow.md",
+    "root-cause-debugging": ".agent-kit/references/root-cause-debugging.md",
+    "task-report": ".agent-kit/references/task-report.md"
+  }
+}

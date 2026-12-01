@@ -1,0 +1,22 @@
+# Dependabot keeps the actions in .github/workflows up to date. They are pinned to commit SHAs with the version in a
+# comment, and Dependabot updates both into develop (the default branch, so target-branch is omitted and security
+# updates remain active), once a release is three days old. Clarify has no package dependencies, so no other
+# ecosystem is listed.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 3
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: ci
+      include: scope
+    labels:
+      - dependencies
+    groups:
+      github-actions:
+        patterns:
+          - "*"

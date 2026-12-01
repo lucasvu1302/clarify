@@ -1,0 +1,91 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "CFBundleName" : {
+      "comment" : "Bundle name",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Clarify"
+          }
+        }
+      },
+      "shouldTranslate" : false
+    },
+    "NSAppleEventsUsageDescription" : {
+      "comment" : "Why Clarify asks to control System Events, shown in the permission prompt",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Clarify asks System Events for the paths of your login items, to find what opens when you log in."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clarify hỏi System Events đường dẫn các mục đăng nhập của bạn, để biết những gì mở khi bạn đăng nhập."
+          }
+        }
+      }
+    },
+    "NSDesktopFolderUsageDescription" : {
+      "comment" : "Why Clarify asks for the Desktop folder, shown in the permission prompt",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Clarify scans your Desktop folder to find duplicates and large files you may no longer need."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clarify quét thư mục Màn hình nền để tìm tệp trùng lặp và tệp lớn mà có thể bạn không còn cần."
+          }
+        }
+      }
+    },
+    "NSDocumentsFolderUsageDescription" : {
+      "comment" : "Why Clarify asks for the Documents folder, shown in the permission prompt",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Clarify scans your Documents folder to find duplicates and large files you may no longer need."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clarify quét thư mục Tài liệu để tìm tệp trùng lặp và tệp lớn mà có thể bạn không còn cần."
+          }
+        }
+      }
+    },
+    "NSDownloadsFolderUsageDescription" : {
+      "comment" : "Why Clarify asks for the Downloads folder, shown in the permission prompt",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Clarify scans your Downloads folder to find old installers, archives and other files you may no longer need."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clarify quét thư mục Tải về để tìm bộ cài cũ, tệp nén và các tệp khác mà có thể bạn không còn cần."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

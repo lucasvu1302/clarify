@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  # develop collects finished work and main holds what is released; both run CI on every push and pull request.
+  # release.yml builds the release files from tags, signed ad hoc; no certificate ever reaches GitHub
+  # (ADR-CLARIFY-2026-11-30-005).
+  push:
+    branches: [develop, main]
+  pull_request:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+# A pull request keeps one group, so its newer push replaces the older run: lint checks the whole pull request against
+# its base. Each push to develop or main gets a group of its own, branch and commit, so no other run cancels or
+# replaces it while it waits: lint checks only the commits that push brought.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || format('{0}-{1}', github.ref, github.sha) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    # The job runs make check as a contributor does: lint, the tests through the Clarify scheme (which builds the app
+    # and ClarifyHelper), the String Catalog check, the release scripts check and the agent config check. It builds
+    # with the Xcode that .xcode-version names, the one the owner builds and ships with, never the newest on the runner;
+    # GitHub's xcode-27 image holds the Xcode 27 versions, so the label follows the major version of that file.
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # make lint compares the change with its base, so the base commit has to be here.
+          fetch-depth: 0
+      # The Makefile keeps a DEVELOPER_DIR that is set. make xcode-check stops the job when the runner lacks that Xcode,
+      # and this step's log lists the ones it has. Only a version number reaches GITHUB_ENV.
+      - name: Select Xcode
+        run: |
+          ls -d /Applications/Xcode*.app
+          version="$(cat .xcode-version)"
+          if [[ ! "$version" =~ ^[0-9]+(\.[0-9]+)+$ ]]; then
+            echo "::error::.xcode-version holds no Xcode version number"
+            exit 1
+          fi
+          echo "DEVELOPER_DIR=/Applications/Xcode_$version.app/Contents/Developer" >> "$GITHUB_ENV"
+      - run: make xcode-check
+      # Lint checks the doc comments of every commit the event brings (scripts/check_doc_comments.py): a pull
+      # request's against its base branch, a push's against the commit before it. A new branch, whose before is all
+      # zeros, checks its last commit.
+      - name: make check
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          base=""
+          if [[ "$EVENT" == pull_request ]]; then
+            base="origin/$BASE_REF"
+          elif [[ -n "$BEFORE" && ! "$BEFORE" =~ ^0+$ ]] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            base="$BEFORE"
+          fi
+          make check LINT_BASE="$base"

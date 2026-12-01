@@ -1,0 +1,562 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 90;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		CF0000000000000000000320 /* ClarifyDomain in Frameworks */ = {isa = PBXBuildFile; productRef = CF0000000000000000000310 /* ClarifyDomain */; };
+		CF0000000000000000000321 /* ClarifyPresentation in Frameworks */ = {isa = PBXBuildFile; productRef = CF0000000000000000000311 /* ClarifyPresentation */; };
+		CF0000000000000000000322 /* ClarifyComposition in Frameworks */ = {isa = PBXBuildFile; productRef = CF0000000000000000000312 /* ClarifyComposition */; };
+		CF0000000000000000000323 /* ClarifyHelperInterface in Frameworks */ = {isa = PBXBuildFile; productRef = CF0000000000000000000313 /* ClarifyHelperInterface */; };
+		CF0000000000000000000324 /* com.lucasvu-labs.clarify.helper in Embed Helper */ = {isa = PBXBuildFile; fileRef = CF0000000000000000000023 /* com.lucasvu-labs.clarify.helper */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		CF0000000000000000000160 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = CF0000000000000000000000 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = CF0000000000000000000400;
+			remoteInfo = ClarifyHelper;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		CF0000000000000000000150 /* Embed Helper */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 6;
+			files = (
+				CF0000000000000000000324 /* com.lucasvu-labs.clarify.helper in Embed Helper */,
+			);
+			name = "Embed Helper";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CF0000000000000000000151 /* Embed Launch Daemon */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = Contents/Library/LaunchDaemons;
+			dstSubfolderSpec = 1;
+			files = (
+			);
+			name = "Embed Launch Daemon";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		CF0000000000000000000020 /* Clarify.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Clarify.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		CF0000000000000000000021 /* ClarifyKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ClarifyKit; path = ClarifyKit; sourceTree = SOURCE_ROOT; };
+		CF0000000000000000000022 /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = "<group>"; };
+		CF0000000000000000000023 /* com.lucasvu-labs.clarify.helper */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = "com.lucasvu-labs.clarify.helper"; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		CF0000000000000000000011 /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+				"LaunchDaemons/com.lucasvu-labs.clarify.helper.plist",
+			);
+			target = CF0000000000000000000100 /* Clarify */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
+/* Begin PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet section */
+		CF0000000000000000000012 /* PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet */ = {
+			isa = PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet;
+			buildPhase = CF0000000000000000000151 /* Embed Launch Daemon */;
+			membershipExceptions = (
+				"LaunchDaemons/com.lucasvu-labs.clarify.helper.plist",
+			);
+		};
+/* End PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		CF0000000000000000000010 /* Clarify */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				CF0000000000000000000011 /* PBXFileSystemSynchronizedBuildFileExceptionSet */,
+				CF0000000000000000000012 /* PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet */,
+			);
+			path = Clarify;
+			sourceTree = "<group>";
+		};
+		CF0000000000000000000013 /* ClarifyHelper */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = ClarifyHelper;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		CF0000000000000000000130 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+				CF0000000000000000000320 /* ClarifyDomain in Frameworks */,
+				CF0000000000000000000321 /* ClarifyPresentation in Frameworks */,
+				CF0000000000000000000322 /* ClarifyComposition in Frameworks */,
+			);
+		};
+		CF0000000000000000000430 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+				CF0000000000000000000323 /* ClarifyHelperInterface in Frameworks */,
+			);
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		CF0000000000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				CF0000000000000000000003 /* Packages */,
+				CF0000000000000000000010 /* Clarify */,
+				CF0000000000000000000013 /* ClarifyHelper */,
+				CF0000000000000000000004 /* Config */,
+				CF0000000000000000000002 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		CF0000000000000000000004 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				CF0000000000000000000022 /* Signing.xcconfig */,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
+		CF0000000000000000000002 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				CF0000000000000000000020 /* Clarify.app */,
+				CF0000000000000000000023 /* com.lucasvu-labs.clarify.helper */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		CF0000000000000000000003 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				CF0000000000000000000021 /* ClarifyKit */,
+			);
+			name = Packages;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		CF0000000000000000000100 /* Clarify */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CF0000000000000000000110 /* Build configuration list for PBXNativeTarget "Clarify" */;
+			buildPhases = (
+				CF0000000000000000000120 /* Sources */,
+				CF0000000000000000000130 /* Frameworks */,
+				CF0000000000000000000140 /* Resources */,
+				CF0000000000000000000150 /* Embed Helper */,
+				CF0000000000000000000151 /* Embed Launch Daemon */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				CF0000000000000000000161 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				CF0000000000000000000010 /* Clarify */,
+			);
+			name = Clarify;
+			packageProductDependencies = (
+				CF0000000000000000000310 /* ClarifyDomain */,
+				CF0000000000000000000311 /* ClarifyPresentation */,
+				CF0000000000000000000312 /* ClarifyComposition */,
+			);
+			productName = Clarify;
+			productReference = CF0000000000000000000020 /* Clarify.app */;
+			productType = "com.apple.product-type.application";
+		};
+		CF0000000000000000000400 /* ClarifyHelper */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CF0000000000000000000410 /* Build configuration list for PBXNativeTarget "ClarifyHelper" */;
+			buildPhases = (
+				CF0000000000000000000420 /* Sources */,
+				CF0000000000000000000430 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				CF0000000000000000000013 /* ClarifyHelper */,
+			);
+			name = ClarifyHelper;
+			packageProductDependencies = (
+				CF0000000000000000000313 /* ClarifyHelperInterface */,
+			);
+			productName = ClarifyHelper;
+			productReference = CF0000000000000000000023 /* com.lucasvu-labs.clarify.helper */;
+			productType = "com.apple.product-type.tool";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		CF0000000000000000000000 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2710;
+				LastUpgradeCheck = 2710;
+				TargetAttributes = {
+					CF0000000000000000000100 = {
+						CreatedOnToolsVersion = 27.1;
+					};
+					CF0000000000000000000400 = {
+						CreatedOnToolsVersion = 27.1;
+					};
+				};
+			};
+			buildConfigurationList = CF0000000000000000000200 /* Build configuration list for PBXProject "Clarify" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+				vi,
+			);
+			mainGroup = CF0000000000000000000001;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				CF0000000000000000000300 /* XCLocalSwiftPackageReference "ClarifyKit" */,
+			);
+			preferredProjectObjectVersion = 90;
+			productRefGroup = CF0000000000000000000002 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				CF0000000000000000000100 /* Clarify */,
+				CF0000000000000000000400 /* ClarifyHelper */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		CF0000000000000000000140 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		CF0000000000000000000120 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
+		CF0000000000000000000420 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		CF0000000000000000000161 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = CF0000000000000000000400 /* ClarifyHelper */;
+			targetProxy = CF0000000000000000000160 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		CF0000000000000000000201 /* Debug configuration for PBXProject "Clarify" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		CF0000000000000000000202 /* Release configuration for PBXProject "Clarify" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+			};
+			name = Release;
+		};
+		CF0000000000000000000111 /* Debug configuration for PBXNativeTarget "Clarify" */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = CF0000000000000000000022 /* Signing.xcconfig */;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Clarify/Clarify.entitlements;
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 10000;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Clarify/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.lucasvu-labs.clarify";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		CF0000000000000000000112 /* Release configuration for PBXNativeTarget "Clarify" */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = CF0000000000000000000022 /* Signing.xcconfig */;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Clarify/Clarify.entitlements;
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 10000;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Clarify/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.lucasvu-labs.clarify";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		CF0000000000000000000411 /* Debug configuration for PBXNativeTarget "ClarifyHelper" */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = CF0000000000000000000022 /* Signing.xcconfig */;
+			buildSettings = {
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				CREATE_INFOPLIST_SECTION_IN_BINARY = YES;
+				CURRENT_PROJECT_VERSION = 10000;
+				ENABLE_APP_SANDBOX = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.lucasvu-labs.clarify.helper";
+				PRODUCT_NAME = "com.lucasvu-labs.clarify.helper";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		CF0000000000000000000412 /* Release configuration for PBXNativeTarget "ClarifyHelper" */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = CF0000000000000000000022 /* Signing.xcconfig */;
+			buildSettings = {
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				CREATE_INFOPLIST_SECTION_IN_BINARY = YES;
+				CURRENT_PROJECT_VERSION = 10000;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.lucasvu-labs.clarify.helper";
+				PRODUCT_NAME = "com.lucasvu-labs.clarify.helper";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		CF0000000000000000000110 /* Build configuration list for PBXNativeTarget "Clarify" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CF0000000000000000000111 /* Debug configuration for PBXNativeTarget "Clarify" */,
+				CF0000000000000000000112 /* Release configuration for PBXNativeTarget "Clarify" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		CF0000000000000000000200 /* Build configuration list for PBXProject "Clarify" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CF0000000000000000000201 /* Debug configuration for PBXProject "Clarify" */,
+				CF0000000000000000000202 /* Release configuration for PBXProject "Clarify" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		CF0000000000000000000410 /* Build configuration list for PBXNativeTarget "ClarifyHelper" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CF0000000000000000000411 /* Debug configuration for PBXNativeTarget "ClarifyHelper" */,
+				CF0000000000000000000412 /* Release configuration for PBXNativeTarget "ClarifyHelper" */,
+			);
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		CF0000000000000000000300 /* XCLocalSwiftPackageReference "ClarifyKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ClarifyKit;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		CF0000000000000000000310 /* ClarifyDomain */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ClarifyDomain;
+		};
+		CF0000000000000000000311 /* ClarifyPresentation */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ClarifyPresentation;
+		};
+		CF0000000000000000000312 /* ClarifyComposition */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ClarifyComposition;
+		};
+		CF0000000000000000000313 /* ClarifyHelperInterface */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ClarifyHelperInterface;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = CF0000000000000000000000 /* Project object */;
+}

@@ -1,0 +1,39 @@
+# Xcode and Swift Package Manager
+build/
+DerivedData/
+.build/
+.swiftpm/
+*.xcuserstate
+xcuserdata/
+*.xcscmblueprint
+*.xccheckout
+
+# Release output and signing material never live in the repo
+dist/
+*.dmg
+*.xcarchive
+*.p12
+*.cer
+*.mobileprovision
+# This Mac's own code-signing identity for local builds (Config/Signing.xcconfig).
+Config/Local.xcconfig
+.env
+.env.*
+!.env.example
+
+# Local scratch
+/.tmp/
+/.codegraph/
+.DS_Store
+
+# Coverage data from instrumented test runs
+*.profraw
+
+# Personal agent overrides
+.claude/settings.local.json
+
+# Python bytecode from the guard and scripts
+__pycache__/
+
+# Agent kit: task reports stay local
+/docs/task-report/

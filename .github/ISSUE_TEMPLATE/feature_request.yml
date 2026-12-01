@@ -1,0 +1,15 @@
+name: Feature request
+description: An idea that would make Clarify better.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like Clarify to do?
+      description: The problem you have, and what Clarify could do about it.
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: What do you do today instead?

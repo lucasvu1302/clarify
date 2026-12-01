@@ -1,0 +1,74 @@
+name: Release
+
+# Builds Clarify's release files from a tag and attaches them to the tag's GitHub release: a disk image and a zip of the
+# universal app with SHA256SUMS.txt. They are signed ad hoc with the Hardened Runtime and not notarized until a
+# Developer ID exists, and no certificate, team ID or identity ever reaches this workflow (ADR-CLARIFY-2026-11-30-005,
+# ADR-CLARIFY-2026-11-30-001). A pushed tag builds itself, and makes its release from its CHANGELOG section when it has
+# none. Run workflow builds an earlier tag with the scripts of the branch it runs on, and gives its release the files
+# and a Download section above the notes it has. No tag is pushed before Clarify's names are its own
+# (ADR-CLARIFY-2026-10-25-001).
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The tag to build, such as v1.0.0
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    # The runner and the Xcode that CI uses: GitHub's xcode-27 image, with the version .xcode-version names.
+    runs-on: xcode-27
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    env:
+      # Read only as "$TAG" in the shell, once the first step has checked it.
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - name: Check the tag
+        run: |
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Not a release tag: give one like v1.0.0"
+            exit 1
+          fi
+      - name: Check out the scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: tools
+          persist-credentials: false
+      - name: Check out the tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          path: source
+          persist-credentials: false
+      # As in CI: the Xcode that .xcode-version names, which make xcode-check then confirms; this step's log lists the
+      # ones the runner has.
+      - name: Select Xcode
+        run: |
+          ls -d /Applications/Xcode*.app
+          version="$(cat tools/.xcode-version)"
+          if [[ ! "$version" =~ ^[0-9]+(\.[0-9]+)+$ ]]; then
+            echo "::error::.xcode-version holds no Xcode version number"
+            exit 1
+          fi
+          echo "DEVELOPER_DIR=/Applications/Xcode_$version.app/Contents/Developer" >> "$GITHUB_ENV"
+      - run: make -C tools xcode-check
+      - name: Build, check and pack
+        run: tools/scripts/package-release.sh --source source --out dist --version "${TAG#v}"
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tools/scripts/publish-release.sh --tag "$TAG" --dir dist --changelog source/CHANGELOG.md \
+            --repo "$GITHUB_REPOSITORY"

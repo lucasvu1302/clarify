@@ -1,0 +1,20 @@
+// How Xcode signs Clarify and ClarifyHelper, in Debug (make build, make run, make watch, make test and ⌘R) and in
+// Release (make release): both targets take this file in both configurations, so com.lucasvu-labs.clarify.helper
+// always carries the app's signature. Ad hoc, unless Config/Local.xcconfig (not committed) names a code-signing
+// identity of this Mac; on the owner's Mac it names the Apple Development identity of the owner's personal team,
+// whose team ID stays out of git, logs and chat:
+//   CODE_SIGN_IDENTITY = Apple Development
+//   DEVELOPMENT_TEAM = <the team ID>
+// macOS keys Full Disk Access, Automation, App Management and SMAppService helper registration to the code
+// signature's designated requirement, so a stable team identity keeps them across builds and lets Debug and Release
+// share them (TN3127). CI and a Mac without the certificate sign ad hoc (ADR-CLARIFY-2026-11-30-001).
+CODE_SIGN_IDENTITY = -
+// Debug builds turn the Hardened Runtime off, as switchboard and nookbar do: with it on, macOS refuses the Debug
+// build's own Clarify.debug.dylib when a self-signed identity, which has no Team ID, signs it. Release builds keep
+// it: their target configurations set ENABLE_HARDENED_RUNTIME = YES, which takes precedence over this file.
+ENABLE_HARDENED_RUNTIME = NO
+// Xcode adds com.apple.security.get-task-allow to every build a development certificate signs, which lets a debugger
+// attach. ClarifyHelper refuses callers that carry it, so Release builds go without it; Debug keeps it for Xcode's
+// debugger and uses the administrator password prompt instead of the helper (ADR-CLARIFY-2026-11-30-001).
+CODE_SIGN_INJECT_BASE_ENTITLEMENTS[config=Release] = NO
+#include? "Local.xcconfig"
