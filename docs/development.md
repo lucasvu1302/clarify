@@ -52,6 +52,8 @@ Keep your personal Team ID and email inside `Config/Local.xcconfig` only — nev
 | `make check` | Runs `lint`, `test`, `strings-check`, `release-scripts-check` and `ai-config-check` |
 | `make clean` | Removes the build output |
 
+The tests that host views (`HostedViewTests` in `ClarifyPresentationTests` and the suites that extend it) see Reduce motion off unless a test turns it on (`.reduceMotion(true)`), and draw at 2 pixels a point. GitHub's macOS runners turn Reduce motion on and have a 1x display, so a test that left either to the Mac read other pixels and motions on CI than on a Retina Mac. A test that reads Reduce motion belongs in that suite, which runs its tests one at a time.
+
 ## Releasing
 
 Releases follow [ADR-CLARIFY-2026-11-30-005](../decisions/ADR-CLARIFY-2026-11-30-005-github-releases-ship-ad-hoc-builds-from-tags.md) and the steps of `.agents/skills/release/SKILL.md`:

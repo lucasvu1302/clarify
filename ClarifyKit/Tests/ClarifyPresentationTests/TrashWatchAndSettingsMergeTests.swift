@@ -468,7 +468,8 @@ extension HostedViewTests {
         }
 
         /// A scan link starts Checkup's scan from its intro, and leaves its results and their ticks as they are once
-        /// a scan has shown them (R5.a).
+        /// a scan has shown them (R5.a). The scans are counted as the results come to show, so a slow run cannot read
+        /// the count before the scan has reached its port.
         @Test func aScanLinkStartsCheckupOnlyFromItsIntro() async throws {
             try await preservingDefaults {
                 let log = PortCallLog()
@@ -476,6 +477,8 @@ extension HostedViewTests {
                 CheckupScreen.showcaseStepDurationNanoseconds = 1_000_000
                 defer { CheckupScreen.showcaseStepDurationNanoseconds = savedStep }
                 let box = ScanRequestBox()
+                var scansAtResults: Int?
+                box.onShowResults = { scansAtResults = Self.scans(log) }
                 let window = HostedView(
                     CheckupScanHarness(box: box, useCase: Self.dependencies(log).makeCheckup()),
                     size: NSSize(width: 947, height: 720))
@@ -484,7 +487,6 @@ extension HostedViewTests {
 
                 box.value += 1
                 try await window.wait { box.showsResults }
-                let scansAtResults = Self.scans(log)
                 box.value += 1
                 try await Task.sleep(for: .milliseconds(400))
 
@@ -556,7 +558,13 @@ final class RecordingPromptPresenter: TrashPromptPresenting {
 @MainActor
 final class ScanRequestBox: ObservableObject {
     @Published var value = 0
-    var showsResults = false
+    var showsResults = false {
+        didSet {
+            if showsResults && !oldValue { onShowResults?() }
+        }
+    }
+    /// Runs as the screen comes to show its results.
+    var onShowResults: (() -> Void)?
 }
 
 /// Checkup with its scan request taken from `box`, as the shell passes it.
@@ -565,8 +573,9 @@ struct CheckupScanHarness: View {
     let useCase: CheckupUseCase
 
     var body: some View {
-        CheckupScreen(orchestrator: useCase, startScanRequest: box.value) { inResults, _ in
-            box.showsResults = inResults
+        // The screen says it left its intro as soon as a scan starts, with the scan's progress; its results have none.
+        CheckupScreen(orchestrator: useCase, startScanRequest: box.value) { inResults, progress in
+            box.showsResults = inResults && progress == nil
         }
     }
 }

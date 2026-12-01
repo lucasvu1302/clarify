@@ -8,8 +8,9 @@ import Testing
 /// The hosted-view tests share AppKit singletons and the `UserDefaults` keys below, so they run one at a time.
 /// The suites extend this one from their own files, `ScreenBodyTests.swift` and `WindowBodyTests.swift` among them.
 /// `ScanButtonOrbTests.swift` hosts the Scan button in a titled window, so the shared `UbiquitousWindowCoordinator`
-/// orders its orb window in, off screen: that suite must stay in this one.
-@Suite("Hosted views", .serialized)
+/// orders its orb window in, off screen: that suite must stay in this one. Every test in it sees Reduce Motion off
+/// unless it turns it on, whatever the Mac's own setting, and the tests that read it belong here.
+@Suite("Hosted views", .serialized, .reduceMotion(false))
 @MainActor
 struct HostedViewTests {
     @Test func clearedDefaultsCoverWhatTheViewsWriteAndNothingOfClarifyData() {
@@ -22,6 +23,45 @@ struct HostedViewTests {
             ]))
         #expect(!keys.contains("clarify.settings.checkupPillars"))
         #expect(!keys.contains("clarify.settings.ignoredPathsJSON"))
+    }
+
+    /// A hosted view draws at 2 pixels a point on any Mac, so the pixel tests read the same columns on a runner's 1x
+    /// display as on a Retina one.
+    @Test func hostedViewsDrawAtTwoPixelsAPoint() throws {
+        let view = HostedView(Color.white, size: NSSize(width: 947, height: 60))
+        defer { view.close() }
+        let picture = try #require(view.host.bitmapImageRepForCachingDisplay(in: view.host.bounds))
+
+        #expect(picture.pixelsWide == 1_894)
+        #expect(picture.pixelsHigh == 120)
+    }
+}
+
+/// Pins Reduce Motion for the suite or test it marks, then puts back the value it found. GitHub's macOS runners turn
+/// Reduce motion on (`com.apple.universalaccess reduceMotion`) where the owner's Mac leaves it off, and a test that left
+/// it to the Mac found the hero, the Scan glow, the gauge and the live background standing still on CI.
+nonisolated struct ReduceMotionTrait: SuiteTrait, TestTrait, TestScoping {
+    let isOn: Bool
+
+    @concurrent func provideScope(
+        for test: Test, testCase: Test.Case?, performing function: @concurrent @Sendable () async throws -> Void
+    ) async throws {
+        let found = await MainActor.run { LayerMotion.reduceMotionOverride }
+        await MainActor.run { LayerMotion.reduceMotionOverride = isOn }
+        do {
+            try await function()
+        } catch {
+            await MainActor.run { LayerMotion.reduceMotionOverride = found }
+            throw error
+        }
+        await MainActor.run { LayerMotion.reduceMotionOverride = found }
+    }
+}
+
+nonisolated extension Trait where Self == ReduceMotionTrait {
+    /// Reduce Motion on or off, as `isOn` says, whatever the Mac's own setting.
+    static func reduceMotion(_ isOn: Bool) -> Self {
+        ReduceMotionTrait(isOn: isOn)
     }
 }
 
@@ -47,7 +87,7 @@ final class HostedView {
             }
         let frame = NSRect(origin: .zero, size: size ?? host.fittingSize)
         host.frame = frame
-        window = NSWindow(contentRect: frame, styleMask: [.borderless], backing: .buffered, defer: false)
+        window = RetinaWindow(contentRect: frame, styleMask: [.borderless], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.contentView = host
         host.layoutSubtreeIfNeeded()
@@ -159,6 +199,12 @@ final class HostedView {
     private func descendants(of view: NSView) -> [NSView] {
         view.subviews.flatMap { [$0] + descendants(of: $0) }
     }
+}
+
+/// A window that draws at 2 pixels a point, as a Retina display does, whatever display the Mac has. GitHub's macOS
+/// runners have a 1x display, where the letters of a word draw apart and the pixel tests read other columns.
+private final class RetinaWindow: NSWindow {
+    override var backingScaleFactor: CGFloat { 2 }
 }
 
 /// The `UserDefaults` keys Presentation names, read from its sources: the `clarify.…` settings and onboarding keys

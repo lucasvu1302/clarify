@@ -23,9 +23,7 @@ extension HostedViewTests {
             repeatingAnimations(in: view.layer) + view.subviews.flatMap { repeatingAnimations(in: $0) }
         }
 
-        @Test func reduceMotionStopsEveryRepeatingAnimation() async throws {
-            LayerMotion.reduceMotionOverride = true
-            defer { LayerMotion.reduceMotionOverride = nil }
+        @Test(.reduceMotion(true)) func reduceMotionStopsEveryRepeatingAnimation() async throws {
             let background = HostedView(LiveBackgroundView(theme: .junkSweep), size: NSSize(width: 400, height: 300))
             let capsule = HostedView(
                 UbiquitousButton(mode: .action(title: "Scan"), theme: .junkSweep) {},

@@ -54,21 +54,11 @@ struct LayerMotionTests {
             #expect(motion.preferredFrameRateRange.maximum == 120)
         }
     }
-
-    @Test func theBackgroundPrefersThirtyFramesASecond() {
-        let background = LiveBackgroundNSView(frame: NSRect(x: 0, y: 0, width: 400, height: 300))
-        let turns = (background.layer?.sublayers ?? []).flatMap { $0.sublayers ?? [] }
-            .compactMap { $0.animation(forKey: "rotationAnimation") }
-        #expect(turns.count == 3)
-        for turn in turns {
-            #expect(turn.preferredFrameRateRange == LayerMotion.frameRate)
-        }
-    }
 }
 
 extension HostedViewTests {
     /// The hero artwork and the Scan button's glow run their Core Animation motion on the shown screen, and none on
-    /// a hidden one.
+    /// a hidden one; the live background turns at thirty frames a second. They read Reduce Motion, so they run here.
     @Suite("Ambient motion")
     @MainActor
     struct AmbientMotion {
@@ -123,6 +113,16 @@ extension HostedViewTests {
             #expect(runningMotions(in: view.host).isEmpty)
         }
 
+        @Test func theBackgroundPrefersThirtyFramesASecond() {
+            let background = LiveBackgroundNSView(frame: NSRect(x: 0, y: 0, width: 400, height: 300))
+            let turns = (background.layer?.sublayers ?? []).flatMap { $0.sublayers ?? [] }
+                .compactMap { $0.animation(forKey: "rotationAnimation") }
+            #expect(turns.count == 3)
+            for turn in turns {
+                #expect(turn.preferredFrameRateRange == LayerMotion.frameRate)
+            }
+        }
+
         /// The animations under `key` in any layer of `view` or of the views under it.
         private func animations(forKey key: String, in view: NSView) -> [CAAnimation] {
             func walk(_ layer: CALayer?) -> [CAAnimation] {
@@ -173,8 +173,9 @@ extension HostedViewTests {
             let after = CACurrentMediaTime()
             let bobs = animations(forKey: "bob", in: view.host).compactMap { $0 as? CAKeyframeAnimation }
             let pulses = animations(forKey: "pulse", in: view.host).compactMap { $0 as? CAKeyframeAnimation }
-            #expect(bobs.count == 2)
-            #expect(pulses.count == 2)
+            // The crests below are read by place, so a missing motion stops the test here instead of the whole run.
+            try #require(bobs.count == 2)
+            try #require(pulses.count == 2)
             // A quarter period in, each sine is at its crest: base plus amplitude, with the timer's sign.
             let crests = try (bobs + pulses).map { animation -> Double in
                 let values = try #require(animation.values as? [Double])

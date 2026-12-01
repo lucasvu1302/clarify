@@ -473,7 +473,9 @@ extension HostedViewTests {
         }
 
         /// Quit asks the row's app to quit and takes the row away, so the next row moves up under the pointer. The CPU
-        /// detail lists the processes by the CPU they used, B first.
+        /// detail lists the processes by the CPU they used, B first. The panel does not refresh during the test: the
+        /// fake's next sample still lists B, and on GitHub's runner, where the test took 3.2 s, the refresh at 2 s
+        /// brought B back under the second click.
         @Test func quitAsksTheRowsAppToQuitAndTakesTheRowAway() async throws {
             try await preservingDefaults {
                 let log = PanelActionLog()
@@ -482,7 +484,7 @@ extension HostedViewTests {
                         onClose: { log.calls.append("close") }, onDetailSelectionChanged: { _ in },
                         settings: FakeSettings(enabledNodes: []),
                         telemetrySampler: FakeTelemetry(sample: MenuBarFixtures.sample), initialDetail: .cpu,
-                        actions: log.actions))
+                        actions: log.actions, refreshInterval: 3_600))
                 defer { panel.close() }
                 _ = try await panel.settledPixels()
 
@@ -496,7 +498,7 @@ extension HostedViewTests {
         }
 
         /// A row whose process ID is not above zero is no process: Quit takes the row away without asking anything to
-        /// quit.
+        /// quit. As above, no refresh brings the row back before the second click.
         @Test func quitAsksNothingToQuitForARowWithNoProcess() async throws {
             try await preservingDefaults {
                 let log = PanelActionLog()
@@ -514,7 +516,7 @@ extension HostedViewTests {
                     MenuBarPanelView(
                         onClose: { log.calls.append("close") }, onDetailSelectionChanged: { _ in },
                         settings: FakeSettings(enabledNodes: []), telemetrySampler: FakeTelemetry(sample: sample),
-                        initialDetail: .cpu, actions: log.actions))
+                        initialDetail: .cpu, actions: log.actions, refreshInterval: 3_600))
                 defer { panel.close() }
                 _ = try await panel.settledPixels()
 

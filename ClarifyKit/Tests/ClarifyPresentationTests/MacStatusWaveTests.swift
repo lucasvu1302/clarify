@@ -220,14 +220,10 @@ extension HostedViewTests {
 
         /// The pulse stops when Reduce motion turns on while the screen shows, and starts again when it turns off
         /// (review F5, DS4).
-        @Test func theGaugeFollowsReduceMotionWhileShown() async throws {
+        @Test(.reduceMotion(false)) func theGaugeFollowsReduceMotionWhileShown() async throws {
             let canBeSeen = MacStatusWaveNSView.windowCanBeSeen
             MacStatusWaveNSView.windowCanBeSeen = { _ in true }
-            LayerMotion.reduceMotionOverride = false
-            defer {
-                MacStatusWaveNSView.windowCanBeSeen = canBeSeen
-                LayerMotion.reduceMotionOverride = nil
-            }
+            defer { MacStatusWaveNSView.windowCanBeSeen = canBeSeen }
             let hosted = HostedView(
                 MacStatusWaveRingView(diameter: 248).environment(\.isScreenActive, true),
                 size: NSSize(width: 335, height: 335)
