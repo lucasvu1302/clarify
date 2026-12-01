@@ -41,6 +41,7 @@ struct JunkCleanupTests {
                     self.record("copy \(app.lastPathComponent)")
                     return self.copies ? folder.appendingPathComponent("copies/\(app.lastPathComponent)") : nil
                 },
+                canCut: { _ in true },
                 isValidlySigned: { copy in
                     self.record("check \(copy.lastPathComponent)")
                     return self.validCopy

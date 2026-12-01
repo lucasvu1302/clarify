@@ -305,4 +305,114 @@ struct AdministratorShellTests {
 
         #expect(kept == nil)
     }
+
+    /// What the probe handed a copier: the app it made, where the copy goes, the architectures asked for, and the bytes
+    /// of other processors' code the app carried.
+    private struct ProbeCall {
+        let app: URL
+        let copy: URL
+        let architectures: [String]
+        let otherCode: Int64?
+    }
+
+    /// A program of 10,000 bytes of arm64 code and 50,000 bytes of x86_64 code, at `folder`'s `program`.
+    private static func twoSliceProgram(in folder: TemporaryFolder) throws -> URL {
+        let program = folder.url.appendingPathComponent("program")
+        try JunkScannerTests.universal([
+            (cpu: UniversalBinaries.arm64, bytes: 10_000), (cpu: UniversalBinaries.x86_64, bytes: 50_000),
+        ]).write(to: program)
+        return program
+    }
+
+    /// Writes a thin file of 1,000 bytes over each file inside `folder`, as a copier that cuts leaves them.
+    private static func thinEveryFile(in folder: URL) {
+        let files = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: [.isRegularFileKey])
+        while let file = files?.nextObject() as? URL {
+            if (try? file.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true {
+                try? Data(count: 1_000).write(to: file)
+            }
+        }
+    }
+
+    /// The probe asks the copier as Clean asks it of an app, for this Mac's architectures, on an app it made around a
+    /// copy of a program that carries both processors' code; a copier that keeps this Mac's code alone gets the answer
+    /// yes, and neither the probe's folder nor the copy's is left (SPEC-CLARIFY-2026-12-01-008, R4.a).
+    @Test func aProbeWhoseCopyKeepsThisMacsCodeAloneAnswersYes() async throws {
+        let folder = try TemporaryFolder()
+        let program = try Self.twoSliceProgram(in: folder)
+        var calls: [ProbeCall] = []
+
+        let answer = await AppThinner.copierCuts(programs: [program], keeping: UniversalBinaries.arm64) {
+            app, copy, architectures in
+            let otherCode = UniversalBinaries.measure(app: app, keeping: UniversalBinaries.arm64)?.bytes
+            calls.append(ProbeCall(app: app, copy: copy, architectures: architectures, otherCode: otherCode))
+            try? FileManager.default.copyItem(at: app, to: copy)
+            Self.thinEveryFile(in: copy)
+            return true
+        }
+
+        #expect(answer == true)
+        #expect(calls.count == 1)
+        let call = try #require(calls.first)
+        #expect(call.architectures == ["arm64", "arm64e"])
+        #expect(call.otherCode == 50_000)
+        #expect(!FileManager.default.fileExists(atPath: call.app.deletingLastPathComponent().path))
+        #expect(!FileManager.default.fileExists(atPath: call.copy.deletingLastPathComponent().path))
+        #expect(UniversalBinaries.otherProcessorBytes(in: program, keeping: UniversalBinaries.arm64) == 50_000)
+    }
+
+    /// A copier that exits well but keeps both slices, as the ditto of GitHub's macOS 27.0.1 runner does, gets the answer
+    /// no, and neither folder is left (SPEC-CLARIFY-2026-12-01-008, R4.b).
+    @Test func aProbeWhoseCopyKeepsBothSlicesAnswersNo() async throws {
+        let folder = try TemporaryFolder()
+        let program = try Self.twoSliceProgram(in: folder)
+        var calls: [ProbeCall] = []
+
+        let answer = await AppThinner.copierCuts(programs: [program], keeping: UniversalBinaries.arm64) {
+            app, copy, architectures in
+            calls.append(ProbeCall(app: app, copy: copy, architectures: architectures, otherCode: nil))
+            try? FileManager.default.copyItem(at: app, to: copy)
+            return true
+        }
+
+        #expect(answer == false)
+        #expect(calls.count == 1)
+        let call = try #require(calls.first)
+        #expect(!FileManager.default.fileExists(atPath: call.app.deletingLastPathComponent().path))
+        #expect(!FileManager.default.fileExists(atPath: call.copy.deletingLastPathComponent().path))
+    }
+
+    /// With no program carrying both this Mac's code and another processor's, a thin one, one with no slice for this
+    /// Mac and a missing one, the probe cannot ask and the copier is never called (SPEC-CLARIFY-2026-12-01-008, R4.c).
+    @Test func aProbeWithNoProgramCarryingBothCannotAsk() async throws {
+        let folder = try TemporaryFolder()
+        let thin = try folder.file("thin", bytes: 60_000)
+        let noSliceForThisMac = folder.url.appendingPathComponent("intel")
+        try JunkScannerTests.universal([(cpu: UniversalBinaries.x86_64, bytes: 50_000), (cpu: 7, bytes: 50_000)])
+            .write(to: noSliceForThisMac)
+        let missing = folder.url.appendingPathComponent("missing")
+        var calls = 0
+
+        let answer = await AppThinner.copierCuts(
+            programs: [thin, noSliceForThisMac, missing], keeping: UniversalBinaries.arm64
+        ) { _, _, _ in
+            calls += 1
+            return true
+        }
+
+        #expect(answer == nil)
+        #expect(calls == 0)
+    }
+
+    /// The live probe answers as this Mac's own ditto cuts `vendorShapedProgram`: yes where it cuts it, no where it keeps
+    /// both slices, as on GitHub's macOS 27.0.1 runner (SPEC-CLARIFY-2026-12-01-008, R4.d).
+    @Test func theLiveProbeAnswersAsThisMacsDittoCuts() async throws {
+        let processor = AppThinner.live.processor
+        try #require(UniversalBinaries.otherProcessorBytes(in: Self.vendorShapedProgram, keeping: processor) > 0)
+        let dittoCuts = try Self.dittoCutsAVendorShapedProgram()
+
+        let answer = await AppThinner.live.canCut(processor)
+
+        #expect(answer == dittoCuts)
+    }
 }

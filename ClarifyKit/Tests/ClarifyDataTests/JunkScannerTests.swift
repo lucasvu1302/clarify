@@ -22,6 +22,22 @@ struct JunkScannerTests {
         }
     }
 
+    /// A count the scan's steps raise from their closures.
+    private final class Counter: @unchecked Sendable {
+        private let lock = NSLock()
+        private var value = 0
+
+        var count: Int { lock.withLock { value } }
+
+        /// Adds one and returns the new count.
+        func next() -> Int {
+            lock.withLock {
+                value += 1
+                return value
+            }
+        }
+    }
+
     /// The home, the library, the system logs, the temporary files, the volumes, the two folders of apps, the symbol
     /// cache and the administrator's staging folder, under `folder`.
     static func locations(in folder: TemporaryFolder) throws -> JunkScanner.Locations {
@@ -284,7 +300,8 @@ struct JunkScannerTests {
             staging: base.staging)
         let me = AdministratorShell.Owner(user: getuid(), group: getgid())
         let thinner = AppThinner(
-            processor: 0x0100_000C, openApps: { [] }, makeCopy: { _, _ in nil }, isValidlySigned: { _ in false },
+            processor: 0x0100_000C, openApps: { [] }, makeCopy: { _, _ in nil }, canCut: { _ in true },
+            isValidlySigned: { _ in false },
             owner: { $0.lastPathComponent == "Shared.app" ? AdministratorShell.Owner(user: 0, group: 0) : me },
             swap: { _, _ in }, discard: { _ in })
 
@@ -295,6 +312,113 @@ struct JunkScannerTests {
             result.items.map { Self.describe($0, in: folder) } == [
                 "universalBinaries|Applications/Tool.app|100000|1|Tool.app|false"
             ])
+    }
+
+    /// A thinner that cuts no app, reads an app's owner through `owner`, this Mac's by default, and answers through
+    /// `probe` whether this Mac's copy step cuts.
+    private static func thinner(
+        owner: @escaping @Sendable (URL) -> AdministratorShell.Owner? = { AppThinner.ownerOf($0) },
+        probe: @escaping @Sendable (UniversalBinaries.Processor) async -> Bool?
+    ) -> AppThinner {
+        AppThinner(
+            processor: UniversalBinaries.arm64, openApps: { [] }, makeCopy: { _, _ in nil }, canCut: probe,
+            isValidlySigned: { _ in false }, owner: owner, swap: { _, _ in }, discard: { _ in })
+    }
+
+    /// The scan lists the apps' code for other processors only where this Mac's copy step cuts: a probe that answers no
+    /// lists no Universal Binaries row and still lists the rest, one that answers yes lists the app, and one that could
+    /// not ask lists it as before (SPEC-CLARIFY-2026-12-01-008, R1.a, R1.b, R3.a).
+    @Test func extraBinariesAreListedOnlyWhereThisMacsCopyStepCuts() async throws {
+        let folder = try TemporaryFolder()
+        let locations = try Self.locations(in: folder)
+        try Self.app(
+            folder, "Applications/Tool.app", id: "com.example.tool",
+            files: ["MacOS/Tool": Self.universal([(0x0100_000C, 10_000), (0x0100_0007, 100_000)])])
+        try folder.file("home/Library/Caches/B/data", bytes: 100_000)
+        var found: [[String]] = []
+
+        for answer: Bool? in [false, true, nil] {
+            let scanner = JunkScanner(
+                locations: locations, trashMover: .refusing, thinner: Self.thinner(probe: { _ in answer }))
+            found.append(await scanner.scanAllJunk { _ in }.items.map { Self.describe($0, in: folder) })
+        }
+
+        let cache = "userCache|home/Library/Caches/B|102400|1|-|true"
+        let tool = "universalBinaries|Applications/Tool.app|100000|1|Tool.app|false"
+        #expect(found == [[cache], [cache, tool], [cache, tool]])
+    }
+
+    /// The scan asks the probe once, after it read the apps, for two apps to list, and not at all when no app carries
+    /// enough code for another processor (SPEC-CLARIFY-2026-12-01-008, R2.a, R2.b).
+    @Test func theScanAsksTheProbeOnceAndOnlyForAnAppToList() async throws {
+        let folder = try TemporaryFolder()
+        let locations = try Self.locations(in: folder)
+        try Self.app(folder, "Applications/Plain.app", id: "com.example.plain", files: ["MacOS/P": Data(count: 90_000)])
+        try Self.app(
+            folder, "Applications/Small.app", id: "com.example.small",
+            files: ["MacOS/Small": Self.universal([(0x0100_000C, 1_000), (0x0100_0007, 60_000)])])
+        let askedWithNone = Counter()
+        let withNone = await JunkScanner(
+            locations: locations, trashMover: .refusing,
+            thinner: Self.thinner(probe: { _ in
+                _ = askedWithNone.next()
+                return true
+            })
+        ).scanAllJunk { _ in }
+        try Self.app(
+            folder, "Applications/Tool.app", id: "com.example.tool",
+            files: ["MacOS/Tool": Self.universal([(0x0100_000C, 10_000), (0x0100_0007, 100_000)])])
+        try Self.app(
+            folder, "home/Applications/Home.app", id: "com.example.home",
+            files: ["MacOS/Home": Self.universal([(0x0100_000C, 10_000), (0x0100_0007, 70_000)])])
+        let askedWithTwo = Counter()
+
+        let withTwo = await JunkScanner(
+            locations: locations, trashMover: .refusing,
+            thinner: Self.thinner(probe: { _ in
+                _ = askedWithTwo.next()
+                return true
+            })
+        ).scanAllJunk { _ in }
+
+        #expect(askedWithNone.count == 0)
+        #expect(withNone.items.isEmpty)
+        #expect(askedWithTwo.count == 1)
+        #expect(
+            withTwo.items.map { Self.describe($0, in: folder) } == [
+                "universalBinaries|Applications/Tool.app|100000|1|Tool.app|false",
+                "universalBinaries|home/Applications/Home.app|70000|1|Home.app|false",
+            ])
+    }
+
+    /// A scan stopped after it measured one app, while it reads the next, asks no probe and lists no Universal Binaries
+    /// row, though it measured one (SPEC-CLARIFY-2026-12-01-008, R2.c).
+    @Test func aScanStoppedWhileItReadsTheAppsAsksNoProbe() async throws {
+        let folder = try TemporaryFolder()
+        let locations = try Self.locations(in: folder)
+        let universal = Self.universal([(0x0100_000C, 10_000), (0x0100_0007, 100_000)])
+        try Self.app(folder, "Applications/A.app", id: "com.example.a", files: ["MacOS/A": universal])
+        try Self.app(folder, "Applications/B.app", id: "com.example.b", files: ["MacOS/B": universal])
+        let owners = Counter()
+        let asked = Counter()
+        let thinner = Self.thinner(
+            owner: { app in
+                // The scan is stopped as it reads the second app.
+                if owners.next() == 2 { _ = withUnsafeCurrentTask { $0?.cancel() } }
+                return AppThinner.ownerOf(app)
+            },
+            probe: { _ in
+                _ = asked.next()
+                return true
+            })
+
+        let result = await Task {
+            await JunkScanner(locations: locations, trashMover: .refusing, thinner: thinner).scanAllJunk { _ in }
+        }.value
+
+        #expect(owners.count == 2)
+        #expect(asked.count == 0)
+        #expect(result.items.isEmpty)
     }
 
     /// The scan lists coresymbolicationd's cache with the system caches, ticked, at the bytes and entries the daemon

@@ -20,6 +20,9 @@ struct AppThinner: Sendable {
     /// Makes the copy in a folder of its own on the app's volume and returns it; nil when it could not, or when the copy
     /// still holds code for another processor (`thinnedCopy`).
     let makeCopy: @Sendable (_ app: URL, _ processor: UniversalBinaries.Processor) async -> URL?
+    /// Whether the copy step cuts the code for other processors than the one it is given out of a copy of a program
+    /// built for both, as the junk scan asks before it lists any app; nil when it could not be asked (`copierCuts`).
+    let canCut: @Sendable (_ processor: UniversalBinaries.Processor) async -> Bool?
     /// Whether a copy's signature holds, for each architecture, its nested code and in its strict form.
     let isValidlySigned: @Sendable (URL) -> Bool
     /// The user and group that own an app, or nil when they cannot be read.
@@ -30,19 +33,19 @@ struct AppThinner: Sendable {
     /// Removes a copy that will not be used, with the folder made for it.
     let discard: @Sendable (URL) -> Void
 
-    /// This Mac's: ditto makes the copy, Security.framework checks it, and FileManager moves the files.
+    /// This Mac's: ditto makes the copy, and is asked on a copy of one of macOS's own programs whether it cuts;
+    /// Security.framework checks the copy, and FileManager moves the files.
     static let live = AppThinner(
         processor: UniversalBinaries.thisMac,
         openApps: {
             Set(NSWorkspace.shared.runningApplications.compactMap { $0.bundleURL?.resolvingSymlinksInPath().path })
         },
         makeCopy: { app, processor in
-            await AppThinner.thinnedCopy(of: app, keeping: processor) { app, copy, architectures in
-                let status = await CommandRunner().run(
-                    URL(fileURLWithPath: "/usr/bin/ditto"),
-                    arguments: architectures.flatMap { ["--arch", $0] } + [app.path, copy.path])
-                return status == 0
-            }
+            await AppThinner.thinnedCopy(of: app, keeping: processor, copier: AppThinner.ditto)
+        },
+        canCut: { processor in
+            await AppThinner.copierCuts(
+                programs: AppThinner.probePrograms, keeping: processor, copier: AppThinner.ditto)
         },
         isValidlySigned: { url in
             var code: SecStaticCode?
@@ -59,10 +62,10 @@ struct AppThinner: Sendable {
         discard: { AppThinner.removeCopy($0) }
     )
 
-    /// A thinner for scanners whose tests clean no app: it keeps Apple silicon's code, sees no app open and makes no
-    /// copy, and reads an app's owner as this Mac does, so a scan lists the apps the test made.
+    /// A thinner for scanners whose tests clean no app: it keeps Apple silicon's code, sees no app open, makes no copy
+    /// and asks no copy step, and reads an app's owner as this Mac does, so a scan lists the apps the test made.
     static let unavailable = AppThinner(
-        processor: UniversalBinaries.arm64, openApps: { [] }, makeCopy: { _, _ in nil },
+        processor: UniversalBinaries.arm64, openApps: { [] }, makeCopy: { _, _ in nil }, canCut: { _ in nil },
         isValidlySigned: { _ in false },
         owner: { AppThinner.ownerOf($0) }, swap: { _, _ in throw CocoaError(.featureUnsupported) }, discard: { _ in })
 
@@ -89,6 +92,53 @@ struct AppThinner: Sendable {
             return nil
         }
         return copy
+    }
+
+    /// The programs of macOS the live probe copies, the first that carries both processors' code: one built as vendors
+    /// build apps, with plain arm64 code, then one built as Apple builds its own, with arm64e code.
+    static let probePrograms = [
+        URL(fileURLWithPath: "/usr/bin/update_dyld_shared_cache"), URL(fileURLWithPath: "/usr/bin/true"),
+    ]
+
+    /// Copies `app` to `copy` with ditto, keeping the code of `architectures`; whether ditto ended well.
+    static func ditto(_ app: URL, _ copy: URL, _ architectures: [String]) async -> Bool {
+        let status = await CommandRunner().run(
+            URL(fileURLWithPath: "/usr/bin/ditto"),
+            arguments: architectures.flatMap { ["--arch", $0] } + [app.path, copy.path])
+        return status == 0
+    }
+
+    /// Whether `copier` cuts the code for other processors than `processor` out of a copy, asked as Clean asks it of an
+    /// app: the first of `programs` that carries this processor's code and another's is copied into an app of its own in
+    /// a temporary folder, and `thinnedCopy` makes that app's copy through `copier`. GitHub's macOS 27.0.1 runner's ditto
+    /// exits well and keeps both slices, so a scan there lists no app to cut. A copy step that fails, whether it could not
+    /// make the copy's folder or its copier failed, answers no too, as Clean's copy step would fail as well. Nil when no
+    /// program carries both, or the app could not be made, as nothing was asked then. Neither the folder nor the copy is
+    /// left when it answers.
+    static func copierCuts(
+        programs: [URL], keeping processor: UniversalBinaries.Processor,
+        copier: (_ app: URL, _ copy: URL, _ architectures: [String]) async -> Bool
+    ) async -> Bool? {
+        guard
+            let program = programs.first(where: {
+                UniversalBinaries.otherProcessorBytes(in: $0, keeping: processor) > 0
+            })
+        else { return nil }
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(
+            "clarify-cut-probe-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let app = folder.appendingPathComponent("Probe.app")
+        let executable = app.appendingPathComponent("Contents/MacOS/probe")
+        do {
+            try FileManager.default.createDirectory(
+                at: executable.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try FileManager.default.copyItem(at: program, to: executable)
+        } catch {
+            return nil
+        }
+        guard let copy = await thinnedCopy(of: app, keeping: processor, copier: copier) else { return false }
+        removeCopy(copy)
+        return true
     }
 
     /// The user and group that own `app`, as its attributes say.

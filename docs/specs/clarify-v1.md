@@ -67,7 +67,7 @@ flowchart TD
     - Xcode Archives: `~/Library/Developer/Xcode/Archives/`
   - **Incomplete Downloads**: `~/Downloads/` matching `.crdownload`, `.download`, `.part` with age > 24 hours.
   - **System Caches**: `/Library/Caches/` and coresymbolicationd's cache, measured by the daemon (`/System/Library/Caches/com.apple.coresymbolicationd`); Clean moves the cache to the Trash with the administrator's password.
-  - **Universal Binaries**: the user's own apps in `/Applications/` and `~/Applications/` carrying code for another processor than the Mac's; Clean cuts it out of a copy whose signature it checks and that must hold no code for another processor, and puts the original app in the Trash; when the cut leaves any, the app stays as it was and the row says Clarify could not cut it. Apple's apps, Clarify and apps installed for all users are left out, and so are apps' language folders, whose removal breaks a signature (ADR-CLARIFY-2026-10-30-004).
+  - **Universal Binaries**: the user's own apps in `/Applications/` and `~/Applications/` carrying code for another processor than the Mac's; Clean cuts it out of a copy whose signature it checks and that must hold no code for another processor, and puts the original app in the Trash; when the cut leaves any, the app stays as it was and the row says Clarify could not cut it. On a Mac whose `ditto` keeps that code in its copy of one of macOS's own programs, the scan lists none (ADR-CLARIFY-2026-12-01-002). Apple's apps, Clarify and apps installed for all users are left out, and so are apps' language folders, whose removal breaks a signature (ADR-CLARIFY-2026-10-30-004).
 
 ### Module 3: Upkeep Engine
 - **Maintenance Tasks**, each run only when the user ticks it and presses Run:

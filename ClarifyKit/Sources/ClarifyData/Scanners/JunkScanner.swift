@@ -213,8 +213,9 @@ public actor JunkScanner {
         onProgress(0.72)
 
         // 6. Universal Binaries: the code apps in /Applications and ~/Applications carry for other processors, which
-        // Clean cuts out of a checked copy (ADR-CLARIFY-2026-10-30-004)
-        discoveredItems.append(contentsOf: scanUniversalApps())
+        // Clean cuts out of a checked copy (ADR-CLARIFY-2026-10-30-004), listed only where this Mac's copy step cuts
+        // (ADR-CLARIFY-2026-12-01-002)
+        discoveredItems.append(contentsOf: await scanUniversalApps())
         guard !Task.isCancelled else { return found() }
         onProgress(0.80)
 
@@ -421,8 +422,11 @@ public actor JunkScanner {
 
     /// The apps of the user right inside each folder of apps, each folder read once, that carry code for other
     /// processors than this Mac's, with the bytes of that code: never Apple's apps or Clarify, never an app installed
-    /// for all users, never through a link, and only from 64 KiB of such code.
-    private func scanUniversalApps() -> [JunkItem] {
+    /// for all users, never through a link, and only from 64 KiB of such code. Once it has read them, and only when it
+    /// found one and was not stopped, it asks once whether this Mac's copy step cuts (`AppThinner.canCut`): a copy step
+    /// that keeps another processor's code lists none, as Clean could cut none; one that could not be asked lists them,
+    /// as each Clean still checks its copy (ADR-CLARIFY-2026-12-01-002).
+    private func scanUniversalApps() async -> [JunkItem] {
         var items: [JunkItem] = []
         for folder in appFolders() {
             let apps =
@@ -450,6 +454,7 @@ public actor JunkScanner {
                         itemCount: code.files, customTitle: app.lastPathComponent))
             }
         }
+        guard !items.isEmpty, !Task.isCancelled, await thinner.canCut(thinner.processor) != false else { return [] }
         return items
     }
 
